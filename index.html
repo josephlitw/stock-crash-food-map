@@ -57,7 +57,7 @@ footer{flex:none;padding:3px 12px calc(3px + env(safe-area-inset-bottom));font-s
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <!-- ponytail: 其他四家門市是靜態清單（make_stores.py 產生），開關店會漏，偶爾重跑一次就好 -->
 <!-- 網域上的靜態檔會被瀏覽器快取 4 小時：stores.js 有更新就改這個版本號 -->
-<script src="stores.js?v=20261105c"></script>
+<script src="stores.js?v=20261225"></script>
 <script>
 // 全家 App「友善食光地圖」背後的非公開 API：不用登入、允許跨網域，但隨時可能改
 const FM_API = 'https://stamp.family.com.tw/api/maps/MapProductInfo';
@@ -65,7 +65,7 @@ const RADIUS = 1000; // 其他品牌門市的顯示半徑（公尺）
 // logo 取自各家官網 favicon，商標屬各公司所有
 const BRANDS = {
   '全家': {logo: 'logos/fm.png', note: '目前查不到友善食光商品（可能賣完了，或全家資料暫時載入失敗）'},
-  '7-11': {logo: 'logos/711.png', app: {name: 'OPENPOINT', ios: 'https://apps.apple.com/tw/app/id1014238801', android: 'https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint'}, note: '庫存要在 OPENPOINT App 裡查：登入後點「服務」→「i地圖」→「i珍食」（網頁拿不到）'},
+  '7-11': {logo: 'logos/711.png', app: {name: 'OPENPOINT', ios: 'https://apps.apple.com/tw/app/id1014238801', android: 'https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint'}, note: '官方即時庫存只在 OPENPOINT App（登入後「服務」→「i地圖」→「i珍食」）。下方「i珍食庫存」接第三方「友善黑貓」，數量僅供參考、以現場為準'},
   '萊爾富': {logo: 'logos/hilife.png', note: '官方沒有即期品即時庫存。惜福食堂：每日 17:00–23:59 指定鮮食 7 折，以現場為準'},
   'OK': {logo: 'logos/ok.png', note: '「午後6折惜食光」16:30 起，官方沒有即時庫存，只能現場碰運氣'},
   '全聯': {logo: 'logos/px.png', radius: 3000, app: {name: '全聯', ios: 'https://apps.apple.com/tw/app/id432477263', android: 'https://play.google.com/store/apps/details?id=com.pxmart.android'}, note: '庫存要在全聯 App 裡查：登入後點「我的」→「惜食地圖」，每天 18:00 起（網頁拿不到）'},
@@ -79,6 +79,8 @@ const nav = (lat, lng) => `<a href="https://www.google.com/maps/dir/?api=1&desti
 const lg = b => `<img class="lg" src="${BRANDS[b].logo}" alt="">`;
 // 官方 App 按鈕：iPhone 開 App Store、Android 開 Google Play（已安裝的話商店頁可直接「開啟」）
 const appBtn = b => { const a = BRANDS[b].app; return a ? `<a class="appbtn" href="${/android/i.test(navigator.userAgent) ? a.android : a.ios}" target="_blank" rel="noopener">打開 ${a.name} App</a>` : ''; };
+// 7-11 官方庫存只在 App；這顆按鈕帶店號連到第三方「友善黑貓」地圖，直接開到該店的 i珍食即時庫存（code 來自 stores.js 第 4 欄）
+const foodBtn = (b, code) => (b === '7-11' && code) ? `<a class="appbtn" href="https://friendlycat.app/?brand=seven&store=${encodeURIComponent(code)}" target="_blank" rel="noopener">🍱 i珍食庫存（友善黑貓）</a>` : '';
 const ICONS = {};
 for (const b in BRANDS) ICONS[b] = L.icon({iconUrl: BRANDS[b].logo, iconSize: [18, 18], className: 'logo'});
 
@@ -142,13 +144,15 @@ function drawStores(c) {
   for (const [b, list] of Object.entries(STORES)) {
     const r = BRANDS[b].radius || RADIUS;
     let k = 0;
-    for (const [name, lat, lng, tel] of list) {
+    for (const [name, lat, lng, extra] of list) {
       const d = map.distance(c, [lat, lng]);
       if (d > r) continue;
       k++;
+      const tel = b === '萊爾富' ? extra : '';   // 萊爾富第 4 欄是電話
+      const code = b === '7-11' ? extra : '';    // 7-11 第 4 欄是店號（連友善黑貓用）
       const title = name.includes(b) ? name : `${b} ${name || '（未標店名）'}`;
       const m = L.marker([lat, lng], {icon: ICONS[b], opacity: b === '全家' ? 0.4 : 1})
-        .bindPopup(`<div class="pop"><h3>${lg(b)}${esc(title)}</h3><p>${Math.round(d)} m</p><p>${BRANDS[b].note}</p>${appBtn(b)}${tel ? `<a href="tel:${esc(tel)}">打電話問 ${esc(tel)}</a> · ` : ''}${nav(lat, lng)}</div>`)
+        .bindPopup(`<div class="pop"><h3>${lg(b)}${esc(title)}</h3><p>${Math.round(d)} m</p><p>${BRANDS[b].note}</p>${foodBtn(b, code)}${appBtn(b)}${tel ? `<a href="tel:${esc(tel)}">打電話問 ${esc(tel)}</a> · ` : ''}${nav(lat, lng)}</div>`)
         .addTo(layers[b]);
       if (b === '全家') fmStatic.push(m);
       if (b === '全聯' && (!px || d < px.d)) px = {m, d, name};

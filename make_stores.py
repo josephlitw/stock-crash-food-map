@@ -16,10 +16,12 @@ def get(url, data=None):
     return json.loads(subprocess.run(cmd, input=data, capture_output=True, text=True, check=True).stdout)
 
 
-def atp(run, spider):
+def atp(run, spider, code=False):
     feats = get(f'https://alltheplaces-data.openaddresses.io/runs/{run}/output/{spider}.geojson')['features']
+    # code=True 時多帶官方店號（ref），7-11 用來連友善黑貓查 i珍食庫存
     return [[f['properties'].get('branch') or f['properties'].get('name', ''),
              round(f['geometry']['coordinates'][1], 5), round(f['geometry']['coordinates'][0], 5)]
+            + ([str(f['properties'].get('ref') or '')] if code else [])
             for f in feats if f.get('geometry')]
 
 
@@ -43,7 +45,7 @@ except (OSError, ValueError):
     old = {}
 
 run = get('https://data.alltheplaces.xyz/runs/latest.json')['run_id']
-stores = {'全家': atp(run, 'familymart_tw'), '7-11': atp(run, 'seven_eleven_tw'),
+stores = {'全家': atp(run, 'familymart_tw'), '7-11': atp(run, 'seven_eleven_tw', code=True),
           '全聯': atp(run, 'pxmart_tw') + atp(run, 'mega_pxmart_tw'), '萊爾富': [], 'OK': []}
 els = osm()
 for e in els:
@@ -61,6 +63,7 @@ if old.get('萊爾富'):
     stores['萊爾富'] = old['萊爾富']
 
 with open('stores.js', 'w', encoding='utf-8') as f:
-    f.write(f'// 由 make_stores.py 產生（All The Places {run} + OpenStreetMap），格式：品牌 → [名稱, 緯度, 經度]\n')
+    f.write(f'// 由 make_stores.py 產生（All The Places {run} + OpenStreetMap），格式：品牌 → [名稱, 緯度, 經度]；\n')
+    f.write('// 7-11 多帶第 4 欄「店號」（All The Places 的 ref，用來連到友善黑貓看 i珍食庫存），萊爾富第 4 欄是電話\n')
     f.write('const STORES = ' + json.dumps(stores, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('已寫入 stores.js', {b: len(v) for b, v in stores.items()})
