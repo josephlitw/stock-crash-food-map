@@ -61,11 +61,18 @@ header button:active{transform:translateY(1px)}
 .rtext{flex:1;min-width:0}
 .rtext b{font-size:14px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rtext small{color:var(--mut);font-size:12px}
-.qty{flex:none;background:var(--accent);color:#fff;font-weight:800;border-radius:999px;padding:3px 11px;font-size:13px}
+.qty{flex:none;background:linear-gradient(135deg,#19a74a,#0f7a39);color:#fff;font-weight:800;border-radius:999px;padding:3px 11px;font-size:13px;box-shadow:0 1px 3px rgba(15,122,57,.35)}
 
-.badge{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 7px rgba(0,0,0,.35)}
+#sheethead{display:none;align-items:center;gap:7px;padding:3px 14px 8px;font-size:12px;font-weight:800;color:var(--g)}
+#sheethead.show{display:flex}
+#sheethead .pill{background:#e9f8ef;color:#0f5132;font-weight:800;border-radius:999px;padding:1px 9px;font-size:11.5px}
+
+.badge{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:999px;background:linear-gradient(135deg,#19a74a,#0f7a39);color:#fff;font-size:12px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.32)}
 .badge img{width:15px;height:15px;border-radius:3px;background:#fff}
-.logo{border-radius:5px;background:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 4px rgba(0,0,0,.35)}
+.logo{border-radius:6px;background:#fff;box-shadow:0 0 0 1.5px #fff,0 2px 5px rgba(0,0,0,.3)}
+/* 標記載入時輕輕彈入，讓換頁/重搜更有生氣 */
+.leaflet-marker-icon{animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.85)}to{opacity:1;transform:none}}
 
 .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 8px 26px rgba(16,40,28,.2)}
 .leaflet-popup-content{margin:12px 14px;line-height:1.5}
@@ -98,7 +105,7 @@ footer a{color:#9aa49d}
 <div id="chips"></div>
 <div id="status">定位中…</div>
 <div id="map"></div>
-<div id="sheet"><div class="grab"></div><ul id="list"></ul></div>
+<div id="sheet"><div class="grab"></div><div id="sheethead">🥟 附近即期鮮食<span class="pill" id="cnt">0 家</span></div><ul id="list"></ul></div>
 <nav class="tabs"><a href="index.html" class="on">🗺️ 地圖</a><a href="times.html">⏰ 台股進場時間點供餐</a></nav>
 <footer>非任何超商官方，商標屬各公司所有；權利人來信要求即移除 · <a href="https://forms.gle/jfMyHiuh2kVS1suAA" target="_blank" rel="noopener">聯絡我</a></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -112,7 +119,7 @@ const RADIUS = 1000; // 其他品牌門市的顯示半徑（公尺）
 // logo 取自各家官網 favicon，商標屬各公司所有
 const BRANDS = {
   '全家': {logo: 'logos/fm.png', note: '目前查不到友善食光商品（可能賣完了，或全家資料暫時載入失敗）'},
-  '7-11': {logo: 'logos/711.png', app: {name: 'OPENPOINT', ios: 'https://apps.apple.com/tw/app/id1014238801', android: 'https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint'}, note: '官方即時庫存只在 OPENPOINT App（登入後「服務」→「i地圖」→「i珍食」）。下方「查 i珍食庫存」接第三方「友善黑貓」，數量僅供參考、以現場為準'},
+  '7-11': {logo: 'logos/711.png', app: {name: 'OPENPOINT', ios: 'https://apps.apple.com/tw/app/id1014238801', android: 'https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint'}, note: 'i珍食每天 20:00 起鮮食打折。即時庫存要在 OPENPOINT App 查：登入後「服務」→「i地圖」→「i珍食」'},
   '萊爾富': {logo: 'logos/hilife.png', note: '官方沒有即期品即時庫存。惜福食堂：每日 17:00–23:59 指定鮮食 7 折，以現場為準'},
   'OK': {logo: 'logos/ok.png', note: '「午後6折惜食光」16:30 起，官方沒有即時庫存，只能現場碰運氣'},
   '全聯': {logo: 'logos/px.png', radius: 3000, app: {name: '全聯', ios: 'https://apps.apple.com/tw/app/id432477263', android: 'https://play.google.com/store/apps/details?id=com.pxmart.android'}, note: '庫存要在全聯 App 裡查：登入後點「我的」→「惜食地圖」，每天 18:00 起（網頁拿不到）'},
@@ -126,8 +133,6 @@ const nav = (lat, lng) => `<a class="btn primary" href="https://www.google.com/m
 const lg = b => `<img class="lg" src="${BRANDS[b].logo}" alt="">`;
 // 官方 App 按鈕：iPhone 開 App Store、Android 開 Google Play（已安裝的話商店頁可直接「開啟」）
 const appBtn = b => { const a = BRANDS[b].app; return a ? `<a class="btn" href="${/android/i.test(navigator.userAgent) ? a.android : a.ios}" target="_blank" rel="noopener">${a.name} App</a>` : ''; };
-// 7-11 官方庫存只在 App；這顆按鈕帶店號連到第三方「友善黑貓」地圖，直接開到該店的 i珍食即時庫存（code 來自 stores.js 第 4 欄）
-const foodBtn = (b, code) => (b === '7-11' && code) ? `<a class="btn food" href="https://friendlycat.app/?brand=seven&store=${encodeURIComponent(code)}" target="_blank" rel="noopener">🍱 查 i珍食庫存</a>` : '';
 const telBtn = t => t ? `<a class="btn" href="tel:${esc(t)}">☎ ${esc(t)}</a>` : '';
 const ICONS = {};
 for (const b in BRANDS) ICONS[b] = L.icon({iconUrl: BRANDS[b].logo, iconSize: [18, 18], className: 'logo'});
@@ -212,11 +217,10 @@ function drawStores(c) {
       const d = map.distance(c, [lat, lng]);
       if (d > r) continue;
       k++;
-      const tel = b === '萊爾富' ? extra : '';   // 萊爾富第 4 欄是電話
-      const code = b === '7-11' ? extra : '';    // 7-11 第 4 欄是店號（連友善黑貓用）
+      const tel = b === '萊爾富' ? extra : '';   // 萊爾富第 4 欄是電話（7-11 第 4 欄是店號，目前未使用）
       const title = name.includes(b) ? name : `${b} ${name || '（未標店名）'}`;
       const m = L.marker([lat, lng], {icon: ICONS[b], opacity: b === '全家' ? 0.4 : 1})
-        .bindPopup(`<div class="pop"><h3>${lg(b)}${esc(title)}</h3><p>${Math.round(d)} m</p><p>${BRANDS[b].note}</p><div class="acts">${foodBtn(b, code)}${appBtn(b)}${telBtn(tel)}${nav(lat, lng)}</div></div>`)
+        .bindPopup(`<div class="pop"><h3>${lg(b)}${esc(title)}</h3><p>${Math.round(d)} m</p><p>${BRANDS[b].note}</p><div class="acts">${appBtn(b)}${telBtn(tel)}${nav(lat, lng)}</div></div>`)
         .addTo(layers[b]);
       if (b === '全家') fmStatic.push(m);
       if (b === '全聯' && (!px || d < px.d)) px = {m, d, name};
@@ -239,7 +243,13 @@ function load(c, note = '') {
   $('list').replaceChildren();
   Object.values(layers).forEach(l => l.clearLayers());
   const st = {note, fm: '全家載入中…', others: drawStores(c)};
-  const show = () => { if (my === seq) $('status').textContent = Object.values(st).filter(Boolean).join('｜'); };
+  const show = () => {
+    if (my !== seq) return;
+    $('status').textContent = Object.values(st).filter(Boolean).join('｜');
+    const n = $('list').querySelectorAll('.qty').length; // 有即時庫存的家數
+    $('sheethead').classList.toggle('show', n > 0);
+    $('cnt').textContent = `${n} 家`;
+  };
   show();
   getFM(c)
     .then(d => { if (my === seq) st.fm = drawFM(d); })
