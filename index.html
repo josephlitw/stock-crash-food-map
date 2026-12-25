@@ -11,102 +11,104 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="台股QQ美食地圖">
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%89%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
-/* ── 台股QQ 綠色主題（自家配色，非照抄任何站） ── */
+/* ── 設計系統：白底、克制、單一主色（自家配色） ── */
 :root{
-  --g:#14532d; --g2:#1b6b3a; --accent:#16a34a; --accent2:#12813f;
-  --ink:#17201a; --mut:#6b7772; --line:#e7eae7; --bg:#f5f8f5; --card:#fff;
-  --shadow:0 2px 12px rgba(16,40,28,.08);
+  --ink:#14171a; --sub:#767c84; --hair:#eaebee; --soft:#f5f6f8; --card:#fff;
+  --accent:#157a4a; --accent-ink:#0e5c37; --accent-soft:#eef5f1; --accent-line:#cfe6da;
+  --r:12px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;height:100dvh;font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;height:100dvh;font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--card);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+svg{display:block}
 
-header{display:flex;align-items:center;gap:8px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;background:linear-gradient(135deg,#14532d,#1d7140);color:#fff;box-shadow:var(--shadow);z-index:600}
-header .brand{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
-header .mark{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.17);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
-header .brand div{min-width:0}
-h1{margin:0;font-size:16px;font-weight:800;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header .sub{font-size:10.5px;opacity:.82;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.95);color:var(--g);cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-header button.ghost{background:rgba(255,255,255,.17);color:#fff;padding:8px 12px}
-header button:active{transform:translateY(1px)}
+/* 頂欄：白底、細分隔線 */
+header{display:flex;align-items:center;gap:10px;padding:calc(11px + env(safe-area-inset-top)) 14px 11px;background:var(--card);border-bottom:1px solid var(--hair);z-index:600}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+h1{flex:1;margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--hair);border-radius:9px;padding:7px 11px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.hbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.hbtn.icon{padding:7px 8px}
+.hbtn:active{transform:translateY(.5px)}
+.hbtn svg{width:14px;height:14px}
 
-#chips{display:flex;gap:7px;padding:9px 12px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:none;flex:none}
+/* 品牌篩選晶片 */
+#chips{display:flex;gap:8px;padding:11px 14px 9px;overflow-x:auto;background:var(--card);scrollbar-width:none;flex:none}
 #chips::-webkit-scrollbar{display:none}
-.chip{display:inline-flex;align-items:center;gap:5px;flex:none;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;user-select:none;white-space:nowrap;transition:.12s}
-.chip img{width:15px;height:15px;border-radius:3px}
-.chip:active{transform:scale(.96)}
-.chip.on{background:#e9f8ef;border-color:var(--accent);color:#0f5132}
-.chip.all.on{background:var(--g);border-color:var(--g);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--hair);background:var(--card);color:var(--sub);font-size:13px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;transition:.14s}
+.chip img{width:16px;height:16px;border-radius:4px}
+.chip:active{transform:scale(.97)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
+.chip.all.on{background:var(--ink);border-color:var(--ink);color:#fff}
 
-#status{padding:7px 13px;font-size:12.5px;color:var(--mut);background:var(--bg);display:flex;align-items:center;gap:6px;flex:none}
-#status::before{content:"";width:7px;height:7px;border-radius:999px;background:var(--accent);flex:none;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+#status{padding:0 15px 11px;font-size:12px;color:var(--sub);background:var(--card);border-bottom:1px solid var(--hair);flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-#map{flex:1;min-height:0;background:#eef1ee}
-.street{filter:grayscale(1) contrast(.95) brightness(1.04)} /* 放大用的街道圖調成灰階 */
+#map{flex:1;min-height:0;background:#eef1f3}
+.street{filter:grayscale(1) contrast(.95) brightness(1.03)} /* 放大用的街道圖調成灰階，與淺灰底圖一致 */
 
-#sheet{flex:none;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -5px 18px rgba(16,40,28,.07);max-height:34dvh;display:flex;flex-direction:column;z-index:500}
+/* 底部清單（卡片抽屜） */
+#sheet{flex:none;background:var(--card);border-top:1px solid var(--hair);border-radius:18px 18px 0 0;box-shadow:0 -6px 22px rgba(20,25,30,.06);max-height:36dvh;display:flex;flex-direction:column;z-index:500}
 #sheet:has(#list:empty){display:none}
-.grab{width:38px;height:4px;border-radius:999px;background:#d7ddd7;margin:7px auto 4px;flex:none}
+.grab{width:36px;height:4px;border-radius:999px;background:#e3e5e8;margin:8px auto 2px;flex:none}
+#sheethead{display:none;align-items:center;justify-content:space-between;padding:6px 16px 8px}
+#sheethead.show{display:flex}
+#sheethead .t{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--sub)}
+#sheethead .pill{background:var(--accent-soft);color:var(--accent-ink);font-weight:700;border-radius:999px;padding:2px 10px;font-size:11.5px}
 #list{margin:0;padding:0 0 env(safe-area-inset-bottom);list-style:none;overflow:auto}
 #list:empty{display:none}
-#list li{display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+#list li{display:flex;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--hair);cursor:pointer}
 #list li:first-child{border-top:0}
-#list li:active{background:#f3f7f3}
-.av{width:30px;height:30px;border-radius:8px;flex:none;background:#fff;box-shadow:0 0 0 1px var(--line);object-fit:contain;padding:3px}
+#list li:active{background:var(--soft)}
+.av{width:34px;height:34px;border-radius:9px;flex:none;background:#fff;border:1px solid var(--hair);object-fit:contain;padding:4px}
 .rtext{flex:1;min-width:0}
-.rtext b{font-size:14px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rtext small{color:var(--mut);font-size:12px}
-.qty{flex:none;background:linear-gradient(135deg,#19a74a,#0f7a39);color:#fff;font-weight:800;border-radius:999px;padding:3px 11px;font-size:13px;box-shadow:0 1px 3px rgba(15,122,57,.35)}
+.rtext b{font-size:14px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtext small{color:var(--sub);font-size:12px}
+.qty{flex:none;background:var(--accent);color:#fff;font-weight:700;border-radius:8px;padding:3px 10px;font-size:13px;min-width:32px;text-align:center}
 
-#sheethead{display:none;align-items:center;gap:7px;padding:3px 14px 8px;font-size:12px;font-weight:800;color:var(--g)}
-#sheethead.show{display:flex}
-#sheethead .pill{background:#e9f8ef;color:#0f5132;font-weight:800;border-radius:999px;padding:1px 9px;font-size:11.5px}
-
-.badge{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:999px;background:linear-gradient(135deg,#19a74a,#0f7a39);color:#fff;font-size:12px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.32)}
+/* 地圖標記 */
+.badge{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(20,25,30,.28)}
 .badge img{width:15px;height:15px;border-radius:3px;background:#fff}
-.logo{border-radius:6px;background:#fff;box-shadow:0 0 0 1.5px #fff,0 2px 5px rgba(0,0,0,.3)}
-/* 標記載入時輕輕彈入，讓換頁/重搜更有生氣 */
-.leaflet-marker-icon{animation:pop .22s ease-out}
-@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.85)}to{opacity:1;transform:none}}
+.logo{border-radius:7px;background:#fff;box-shadow:0 0 0 1px rgba(20,25,30,.06),0 2px 6px rgba(20,25,30,.2)}
+.leaflet-marker-icon{animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-3px) scale(.9)}to{opacity:1;transform:none}}
 
-.leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 8px 26px rgba(16,40,28,.2)}
-.leaflet-popup-content{margin:12px 14px;line-height:1.5}
-.lg{width:17px;height:17px;border-radius:4px;vertical-align:-4px;margin-right:5px}
-.pop h3{margin:0 0 3px;font-size:15px;font-weight:800}
-.pop p{margin:0 0 7px;font-size:12px;color:var(--mut)}
-.pop ul{margin:2px 0 9px;padding-left:17px;max-height:34vh;overflow:auto;font-size:13px}
-.pop ul b{color:var(--g)}
-.acts{display:flex;flex-wrap:wrap;gap:6px}
-.leaflet-container a.btn{display:inline-flex;align-items:center;gap:4px;margin:0;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none;background:#eef1ee;color:#2b3a30}
-.leaflet-container a.btn.primary{background:var(--g);color:#fff}
-.leaflet-container a.btn.food{background:var(--accent);color:#fff}
+/* 彈窗 */
+.leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 10px 32px rgba(20,25,30,.16);border:1px solid var(--hair)}
+.leaflet-popup-content{margin:14px 16px;line-height:1.5}
+.lg{width:17px;height:17px;border-radius:4px;vertical-align:-4px;margin-right:6px}
+.pop h3{margin:0 0 4px;font-size:15px;font-weight:700}
+.pop p{margin:0 0 8px;font-size:12px;color:var(--sub)}
+.pop ul{margin:2px 0 10px;padding-left:17px;max-height:34vh;overflow:auto;font-size:13px}
+.pop ul b{color:var(--accent-ink)}
+.acts{display:flex;flex-wrap:wrap;gap:7px}
+.leaflet-container a.btn{display:inline-flex;align-items:center;gap:4px;margin:0;padding:7px 13px;border-radius:9px;font-size:12.5px;font-weight:600;text-decoration:none;background:var(--soft);color:var(--ink);border:1px solid var(--hair)}
+.leaflet-container a.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-.tabs{display:flex;flex:none;background:var(--card);border-top:1px solid var(--line)}
-.tabs a{flex:1;padding:10px 4px;text-align:center;font-size:13px;font-weight:700;color:var(--mut);text-decoration:none}
-.tabs a.on{color:var(--g);box-shadow:inset 0 2.5px var(--g)}
-footer{flex:none;padding:4px 12px calc(4px + env(safe-area-inset-bottom));font-size:10.5px;color:#9aa49d;background:var(--card);text-align:center}
-footer a{color:#9aa49d}
+/* 分頁 */
+.tabs{display:flex;flex:none;background:var(--card);border-top:1px solid var(--hair)}
+.tabs a{flex:1;padding:12px 4px;text-align:center;font-size:13px;font-weight:600;color:var(--sub);text-decoration:none;position:relative}
+.tabs a.on{color:var(--ink)}
+.tabs a.on::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:26px;height:2.5px;border-radius:2px;background:var(--accent)}
+footer{flex:none;padding:5px 14px calc(5px + env(safe-area-inset-bottom));font-size:10.5px;color:#aab0b5;background:var(--card);text-align:center}
+footer a{color:#aab0b5}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
-    <span class="mark">📉</span>
-    <div><h1>台股QQ美食地圖</h1><div class="sub">大跌的日子，撿即期品當晚餐</div></div>
-  </div>
-  <button id="loc">📍 我附近</button>
-  <button id="here" class="ghost">↻ 更新</button>
+  <span class="mark">📉</span>
+  <h1>台股QQ美食地圖</h1>
+  <button id="loc" class="hbtn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>我附近</button>
+  <button id="here" class="hbtn icon" aria-label="更新目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.36"/><path d="M21 4v5h-5"/></svg></button>
 </header>
 <div id="chips"></div>
 <div id="status">定位中…</div>
 <div id="map"></div>
-<div id="sheet"><div class="grab"></div><div id="sheethead">🥟 附近即期鮮食<span class="pill" id="cnt">0 家</span></div><ul id="list"></ul></div>
-<nav class="tabs"><a href="index.html" class="on">🗺️ 地圖</a><a href="times.html">⏰ 台股進場時間點供餐</a></nav>
+<div id="sheet"><div class="grab"></div><div id="sheethead"><span class="t">附近即期鮮食</span><span class="pill" id="cnt">0 家</span></div><ul id="list"></ul></div>
+<nav class="tabs"><a href="index.html" class="on">地圖</a><a href="times.html">台股進場時間點供餐</a></nav>
 <footer>非任何超商官方，商標屬各公司所有；權利人來信要求即移除 · <a href="https://forms.gle/jfMyHiuh2kVS1suAA" target="_blank" rel="noopener">聯絡我</a></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <!-- ponytail: 其他四家門市是靜態清單（make_stores.py 產生），開關店會漏，偶爾重跑一次就好 -->
@@ -129,20 +131,20 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 const num = x => Number(x) || 0; // 外部 API 的數字一律轉成數字，避免被塞進 HTML
 const hhmm = d => d ? new Date(d).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false}) : '?';
-const nav = (lat, lng) => `<a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener">🧭 導航</a>`;
+const nav = (lat, lng) => `<a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener">導航</a>`;
 const lg = b => `<img class="lg" src="${BRANDS[b].logo}" alt="">`;
 // 官方 App 按鈕：iPhone 開 App Store、Android 開 Google Play（已安裝的話商店頁可直接「開啟」）
 const appBtn = b => { const a = BRANDS[b].app; return a ? `<a class="btn" href="${/android/i.test(navigator.userAgent) ? a.android : a.ios}" target="_blank" rel="noopener">${a.name} App</a>` : ''; };
-const telBtn = t => t ? `<a class="btn" href="tel:${esc(t)}">☎ ${esc(t)}</a>` : '';
+const telBtn = t => t ? `<a class="btn" href="tel:${esc(t)}">電話 ${esc(t)}</a>` : '';
 const ICONS = {};
 for (const b in BRANDS) ICONS[b] = L.icon({iconUrl: BRANDS[b].logo, iconSize: [18, 18], className: 'logo'});
 
 const map = L.map('map', {zoomControl: false}).setView([25.0478, 121.517], 16); // 定位失敗時停在台北車站
 L.control.zoom({position: 'bottomright'}).addTo(map);
-// 底圖：16 級以內用 Esri 淡灰畫布（只留主要路名）；它在台灣只到 16 級，再放大會糊，
-// 所以 17 級以上換 Esri 街道圖（原生到 18 級、一樣沒有門牌編號），套灰階讓顏色一致
+// 底圖：Esri 淺灰極簡畫布（免金鑰、只留主要路名）。它在台灣只到 16 級，
+// 再放大會糊，所以 17 級以上換 Esri 街道圖並套灰階，讓整張圖維持乾淨一致的淺灰調
 const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
-L.tileLayer(esri('Canvas/World_Light_Gray_Base'), {maxZoom: 16, attribution: 'Tiles © Esri｜門市資料 © OpenStreetMap 貢獻者'}).addTo(map);
+L.tileLayer(esri('Canvas/World_Light_Gray_Base'), {maxZoom: 16, attribution: '© Esri｜門市資料 © OpenStreetMap 貢獻者'}).addTo(map);
 L.tileLayer(esri('World_Street_Map'), {minZoom: 17, maxNativeZoom: 18, maxZoom: 19, className: 'street'}).addTo(map);
 
 // 品牌圖層 + 可捲動的篩選晶片（取代 Leaflet 預設的圖層勾選框）
@@ -191,7 +193,7 @@ function drawFM(stores) {
     const m = L.marker(ll, {icon, opacity: qty ? 1 : 0.4, zIndexOffset: qty ? 1000 : 0}) // 有貨的壓在最上面
       .bindPopup(`<div class="pop"><h3>${lg('全家')}${esc(s.name)}</h3><p>${esc(s.address)}<br>${Math.round(s.distance)} m · ${hhmm(s.updateDate)} 更新</p>` +
         (qty ? `<ul>${items}</ul>` : '<p>目前沒有友善食光商品</p>') +
-        `<div class="acts"><a class="btn" href="tel:${esc(s.tel)}">☎ 打電話問</a>${nav(...ll)}</div></div>`)
+        `<div class="acts"><a class="btn" href="tel:${esc(s.tel)}">打電話問</a>${nav(...ll)}</div></div>`)
       .addTo(layers['全家']);
     if (!qty) continue;
     inStock++;
@@ -260,7 +262,7 @@ function load(c, note = '') {
 let me;
 map.on('locationfound', e => {
   me?.remove();
-  me = L.circleMarker(e.latlng, {radius: 8, color: '#fff', weight: 3, fillColor: '#111', fillOpacity: 1, interactive: false}).addTo(map);
+  me = L.circleMarker(e.latlng, {radius: 8, color: '#fff', weight: 3, fillColor: '#157a4a', fillOpacity: 1, interactive: false}).addTo(map);
   load(e.latlng);
 });
 map.on('locationerror', () => load(map.getCenter(), '定位失敗，請允許定位權限'));
