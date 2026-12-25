@@ -15,43 +15,90 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%89%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
+/* ── 台股QQ 綠色主題（自家配色，非照抄任何站） ── */
+:root{
+  --g:#14532d; --g2:#1b6b3a; --accent:#16a34a; --accent2:#12813f;
+  --ink:#17201a; --mut:#6b7772; --line:#e7eae7; --bg:#f5f8f5; --card:#fff;
+  --shadow:0 2px 12px rgba(16,40,28,.08);
+}
+*{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;height:100dvh;font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;color:#111;background:#fff}
-header{display:flex;align-items:center;gap:6px;padding:calc(7px + env(safe-area-inset-top)) 10px 7px 12px;background:#14532d;color:#fff}
-h1{flex:1;margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:999px;padding:6px 11px;background:#fff;color:#14532d;cursor:pointer;white-space:nowrap}
-#status{padding:5px 12px;font-size:12.5px;color:#374151;background:#fff;border-bottom:1px solid #e5e7eb}
-#map{flex:1;min-height:0}
+body{display:flex;flex-direction:column;height:100dvh;font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+
+header{display:flex;align-items:center;gap:8px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;background:linear-gradient(135deg,#14532d,#1d7140);color:#fff;box-shadow:var(--shadow);z-index:600}
+header .brand{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
+header .mark{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.17);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+header .brand div{min-width:0}
+h1{margin:0;font-size:16px;font-weight:800;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:10.5px;opacity:.82;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.95);color:var(--g);cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+header button.ghost{background:rgba(255,255,255,.17);color:#fff;padding:8px 12px}
+header button:active{transform:translateY(1px)}
+
+#chips{display:flex;gap:7px;padding:9px 12px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:none;flex:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;align-items:center;gap:5px;flex:none;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;user-select:none;white-space:nowrap;transition:.12s}
+.chip img{width:15px;height:15px;border-radius:3px}
+.chip:active{transform:scale(.96)}
+.chip.on{background:#e9f8ef;border-color:var(--accent);color:#0f5132}
+.chip.all.on{background:var(--g);border-color:var(--g);color:#fff}
+
+#status{padding:7px 13px;font-size:12.5px;color:var(--mut);background:var(--bg);display:flex;align-items:center;gap:6px;flex:none}
+#status::before{content:"";width:7px;height:7px;border-radius:999px;background:var(--accent);flex:none;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+
+#map{flex:1;min-height:0;background:#eef1ee}
 .street{filter:grayscale(1) contrast(.95) brightness(1.04)} /* 放大用的街道圖調成灰階 */
-#list{flex:none;max-height:30dvh;overflow:auto;margin:0;padding:0;list-style:none;border-top:1px solid #e5e7eb}
-.tabs{display:flex;flex:none;border-top:1px solid #e5e7eb;background:#fff}
-.tabs a{flex:1;padding:9px 4px;text-align:center;font-size:13px;font-weight:600;color:#6b7280;text-decoration:none}
-.tabs a.on{color:#14532d;box-shadow:inset 0 2px #14532d}
-footer{flex:none;padding:3px 12px calc(3px + env(safe-area-inset-bottom));font-size:10.5px;color:#888;background:#fff;border-top:1px solid #f0f0f0}
+
+#sheet{flex:none;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -5px 18px rgba(16,40,28,.07);max-height:34dvh;display:flex;flex-direction:column;z-index:500}
+#sheet:has(#list:empty){display:none}
+.grab{width:38px;height:4px;border-radius:999px;background:#d7ddd7;margin:7px auto 4px;flex:none}
+#list{margin:0;padding:0 0 env(safe-area-inset-bottom);list-style:none;overflow:auto}
 #list:empty{display:none}
-#list li{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;font-size:14px}
-#list li span:first-child{flex:1}
-#list small{color:#6b7280;font-size:12px}
-.qty{background:#16a34a;color:#fff;font-weight:700;border-radius:999px;padding:0 9px}
-.badge{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:999px;background:#16a34a;color:#fff;font-size:12px;font-weight:700;box-shadow:0 1px 4px #0006}
-.badge img{width:16px;height:16px;border-radius:3px;background:#fff}
-.logo{border-radius:4px;background:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 3px #0006}
-.lg{width:16px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:4px}
-.pop h3{margin:0 0 2px;font-size:15px}
-.pop p{margin:0 0 6px;font-size:12px;color:#555}
-.leaflet-container a.appbtn{display:inline-block;margin:0 8px 6px 0;padding:5px 12px;border-radius:999px;background:#14532d;color:#fff;font-size:12px;font-weight:600;text-decoration:none}
-.pop ul{margin:0 0 6px;padding-left:16px;max-height:38vh;overflow:auto;font-size:13px}
+#list li{display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+#list li:first-child{border-top:0}
+#list li:active{background:#f3f7f3}
+.av{width:30px;height:30px;border-radius:8px;flex:none;background:#fff;box-shadow:0 0 0 1px var(--line);object-fit:contain;padding:3px}
+.rtext{flex:1;min-width:0}
+.rtext b{font-size:14px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtext small{color:var(--mut);font-size:12px}
+.qty{flex:none;background:var(--accent);color:#fff;font-weight:800;border-radius:999px;padding:3px 11px;font-size:13px}
+
+.badge{display:flex;align-items:center;justify-content:center;gap:3px;width:100%;height:100%;box-sizing:border-box;border:2px solid #fff;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 7px rgba(0,0,0,.35)}
+.badge img{width:15px;height:15px;border-radius:3px;background:#fff}
+.logo{border-radius:5px;background:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 4px rgba(0,0,0,.35)}
+
+.leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 8px 26px rgba(16,40,28,.2)}
+.leaflet-popup-content{margin:12px 14px;line-height:1.5}
+.lg{width:17px;height:17px;border-radius:4px;vertical-align:-4px;margin-right:5px}
+.pop h3{margin:0 0 3px;font-size:15px;font-weight:800}
+.pop p{margin:0 0 7px;font-size:12px;color:var(--mut)}
+.pop ul{margin:2px 0 9px;padding-left:17px;max-height:34vh;overflow:auto;font-size:13px}
+.pop ul b{color:var(--g)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.leaflet-container a.btn{display:inline-flex;align-items:center;gap:4px;margin:0;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none;background:#eef1ee;color:#2b3a30}
+.leaflet-container a.btn.primary{background:var(--g);color:#fff}
+.leaflet-container a.btn.food{background:var(--accent);color:#fff}
+
+.tabs{display:flex;flex:none;background:var(--card);border-top:1px solid var(--line)}
+.tabs a{flex:1;padding:10px 4px;text-align:center;font-size:13px;font-weight:700;color:var(--mut);text-decoration:none}
+.tabs a.on{color:var(--g);box-shadow:inset 0 2.5px var(--g)}
+footer{flex:none;padding:4px 12px calc(4px + env(safe-area-inset-bottom));font-size:10.5px;color:#9aa49d;background:var(--card);text-align:center}
+footer a{color:#9aa49d}
 </style>
 </head>
 <body>
 <header>
-  <h1>📉 台股QQ美食地圖</h1>
+  <div class="brand">
+    <span class="mark">📉</span>
+    <div><h1>台股QQ美食地圖</h1><div class="sub">大跌的日子，撿即期品當晚餐</div></div>
+  </div>
   <button id="loc">📍 我附近</button>
-  <button id="here">↻ 更新</button>
+  <button id="here" class="ghost">↻ 更新</button>
 </header>
+<div id="chips"></div>
 <div id="status">定位中…</div>
 <div id="map"></div>
-<ul id="list"></ul>
+<div id="sheet"><div class="grab"></div><ul id="list"></ul></div>
 <nav class="tabs"><a href="index.html" class="on">🗺️ 地圖</a><a href="times.html">⏰ 台股進場時間點供餐</a></nav>
 <footer>非任何超商官方，商標屬各公司所有；權利人來信要求即移除 · <a href="https://forms.gle/jfMyHiuh2kVS1suAA" target="_blank" rel="noopener">聯絡我</a></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -65,7 +112,7 @@ const RADIUS = 1000; // 其他品牌門市的顯示半徑（公尺）
 // logo 取自各家官網 favicon，商標屬各公司所有
 const BRANDS = {
   '全家': {logo: 'logos/fm.png', note: '目前查不到友善食光商品（可能賣完了，或全家資料暫時載入失敗）'},
-  '7-11': {logo: 'logos/711.png', app: {name: 'OPENPOINT', ios: 'https://apps.apple.com/tw/app/id1014238801', android: 'https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint'}, note: '官方即時庫存只在 OPENPOINT App（登入後「服務」→「i地圖」→「i珍食」）。下方「i珍食庫存」接第三方「友善黑貓」，數量僅供參考、以現場為準'},
+  '7-11': {logo: 'logos/711.png', app: {name: 'OPENPOINT', ios: 'https://apps.apple.com/tw/app/id1014238801', android: 'https://play.google.com/store/apps/details?id=tw.net.pic.m.openpoint'}, note: '官方即時庫存只在 OPENPOINT App（登入後「服務」→「i地圖」→「i珍食」）。下方「查 i珍食庫存」接第三方「友善黑貓」，數量僅供參考、以現場為準'},
   '萊爾富': {logo: 'logos/hilife.png', note: '官方沒有即期品即時庫存。惜福食堂：每日 17:00–23:59 指定鮮食 7 折，以現場為準'},
   'OK': {logo: 'logos/ok.png', note: '「午後6折惜食光」16:30 起，官方沒有即時庫存，只能現場碰運氣'},
   '全聯': {logo: 'logos/px.png', radius: 3000, app: {name: '全聯', ios: 'https://apps.apple.com/tw/app/id432477263', android: 'https://play.google.com/store/apps/details?id=com.pxmart.android'}, note: '庫存要在全聯 App 裡查：登入後點「我的」→「惜食地圖」，每天 18:00 起（網頁拿不到）'},
@@ -75,26 +122,43 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 const num = x => Number(x) || 0; // 外部 API 的數字一律轉成數字，避免被塞進 HTML
 const hhmm = d => d ? new Date(d).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false}) : '?';
-const nav = (lat, lng) => `<a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener">導航</a>`;
+const nav = (lat, lng) => `<a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener">🧭 導航</a>`;
 const lg = b => `<img class="lg" src="${BRANDS[b].logo}" alt="">`;
 // 官方 App 按鈕：iPhone 開 App Store、Android 開 Google Play（已安裝的話商店頁可直接「開啟」）
-const appBtn = b => { const a = BRANDS[b].app; return a ? `<a class="appbtn" href="${/android/i.test(navigator.userAgent) ? a.android : a.ios}" target="_blank" rel="noopener">打開 ${a.name} App</a>` : ''; };
+const appBtn = b => { const a = BRANDS[b].app; return a ? `<a class="btn" href="${/android/i.test(navigator.userAgent) ? a.android : a.ios}" target="_blank" rel="noopener">${a.name} App</a>` : ''; };
 // 7-11 官方庫存只在 App；這顆按鈕帶店號連到第三方「友善黑貓」地圖，直接開到該店的 i珍食即時庫存（code 來自 stores.js 第 4 欄）
-const foodBtn = (b, code) => (b === '7-11' && code) ? `<a class="appbtn" href="https://friendlycat.app/?brand=seven&store=${encodeURIComponent(code)}" target="_blank" rel="noopener">🍱 i珍食庫存（友善黑貓）</a>` : '';
+const foodBtn = (b, code) => (b === '7-11' && code) ? `<a class="btn food" href="https://friendlycat.app/?brand=seven&store=${encodeURIComponent(code)}" target="_blank" rel="noopener">🍱 查 i珍食庫存</a>` : '';
+const telBtn = t => t ? `<a class="btn" href="tel:${esc(t)}">☎ ${esc(t)}</a>` : '';
 const ICONS = {};
 for (const b in BRANDS) ICONS[b] = L.icon({iconUrl: BRANDS[b].logo, iconSize: [18, 18], className: 'logo'});
 
-const map = L.map('map').setView([25.0478, 121.517], 16); // 定位失敗時停在台北車站
+const map = L.map('map', {zoomControl: false}).setView([25.0478, 121.517], 16); // 定位失敗時停在台北車站
+L.control.zoom({position: 'bottomright'}).addTo(map);
 // 底圖：16 級以內用 Esri 淡灰畫布（只留主要路名）；它在台灣只到 16 級，再放大會糊，
 // 所以 17 級以上換 Esri 街道圖（原生到 18 級、一樣沒有門牌編號），套灰階讓顏色一致
 const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
 L.tileLayer(esri('Canvas/World_Light_Gray_Base'), {maxZoom: 16, attribution: 'Tiles © Esri｜門市資料 © OpenStreetMap 貢獻者'}).addTo(map);
 L.tileLayer(esri('World_Street_Map'), {minZoom: 17, maxNativeZoom: 18, maxZoom: 19, className: 'street'}).addTo(map);
-const ctl = L.control.layers(null, null, {position: 'topright'}).addTo(map);
+
+// 品牌圖層 + 可捲動的篩選晶片（取代 Leaflet 預設的圖層勾選框）
 const layers = {};
+for (const b in BRANDS) layers[b] = L.layerGroup().addTo(map);
+const chipEls = {};
+function paintChips() {
+  const all = Object.keys(BRANDS).every(b => map.hasLayer(layers[b]));
+  chipEls.__all.classList.toggle('on', all);
+  for (const b in BRANDS) chipEls[b].classList.toggle('on', map.hasLayer(layers[b]));
+}
+const allChip = document.createElement('div');
+allChip.className = 'chip all on'; allChip.textContent = '全部';
+allChip.onclick = () => { for (const b in BRANDS) map.addLayer(layers[b]); paintChips(); };
+$('chips').append(allChip); chipEls.__all = allChip;
 for (const b in BRANDS) {
-  layers[b] = L.layerGroup().addTo(map);
-  ctl.addOverlay(layers[b], lg(b) + b);
+  const c = document.createElement('div');
+  c.className = 'chip on';
+  c.innerHTML = `<img src="${BRANDS[b].logo}" alt="">${b}`;
+  c.onclick = () => { map.hasLayer(layers[b]) ? map.removeLayer(layers[b]) : map.addLayer(layers[b]); paintChips(); };
+  $('chips').append(c); chipEls[b] = c;
 }
 
 async function getFM(c) {
@@ -122,13 +186,13 @@ function drawFM(stores) {
     const m = L.marker(ll, {icon, opacity: qty ? 1 : 0.4, zIndexOffset: qty ? 1000 : 0}) // 有貨的壓在最上面
       .bindPopup(`<div class="pop"><h3>${lg('全家')}${esc(s.name)}</h3><p>${esc(s.address)}<br>${Math.round(s.distance)} m · ${hhmm(s.updateDate)} 更新</p>` +
         (qty ? `<ul>${items}</ul>` : '<p>目前沒有友善食光商品</p>') +
-        `<a href="tel:${esc(s.tel)}">打電話問</a> · ${nav(...ll)}</div>`)
+        `<div class="acts"><a class="btn" href="tel:${esc(s.tel)}">☎ 打電話問</a>${nav(...ll)}</div></div>`)
       .addTo(layers['全家']);
     if (!qty) continue;
     inStock++;
     total += qty;
     const li = document.createElement('li');
-    li.innerHTML = `<span>${esc(s.name)}<br><small>${Math.round(s.distance)} m · ${esc(info.map(i => i.name).join('、'))}</small></span><span class="qty">${qty}</span>`;
+    li.innerHTML = `<img class="av" src="${BRANDS['全家'].logo}" alt=""><div class="rtext"><b>${esc(s.name)}</b><small>${Math.round(s.distance)} m · ${esc(info.map(i => i.name).join('、'))}</small></div><span class="qty">${qty}</span>`;
     li.onclick = () => { map.setView(ll, 17); m.openPopup(); };
     $('list').append(li);
   }
@@ -152,7 +216,7 @@ function drawStores(c) {
       const code = b === '7-11' ? extra : '';    // 7-11 第 4 欄是店號（連友善黑貓用）
       const title = name.includes(b) ? name : `${b} ${name || '（未標店名）'}`;
       const m = L.marker([lat, lng], {icon: ICONS[b], opacity: b === '全家' ? 0.4 : 1})
-        .bindPopup(`<div class="pop"><h3>${lg(b)}${esc(title)}</h3><p>${Math.round(d)} m</p><p>${BRANDS[b].note}</p>${foodBtn(b, code)}${appBtn(b)}${tel ? `<a href="tel:${esc(tel)}">打電話問 ${esc(tel)}</a> · ` : ''}${nav(lat, lng)}</div>`)
+        .bindPopup(`<div class="pop"><h3>${lg(b)}${esc(title)}</h3><p>${Math.round(d)} m</p><p>${BRANDS[b].note}</p><div class="acts">${foodBtn(b, code)}${appBtn(b)}${telBtn(tel)}${nav(lat, lng)}</div></div>`)
         .addTo(layers[b]);
       if (b === '全家') fmStatic.push(m);
       if (b === '全聯' && (!px || d < px.d)) px = {m, d, name};
@@ -161,7 +225,7 @@ function drawStores(c) {
   }
   if (px) { // 全聯比超商稀疏、常在畫面外：最近一家放列表第一列，點了就跳過去
     const li = document.createElement('li');
-    li.innerHTML = `<span>${lg('全聯')}最近的全聯：${esc(px.name)}</span><small>${Math.round(px.d)} m</small>`;
+    li.innerHTML = `<img class="av" src="${BRANDS['全聯'].logo}" alt=""><div class="rtext"><b>最近的全聯：${esc(px.name)}</b><small>${Math.round(px.d)} m · App 內查惜食地圖</small></div>`;
     li.onclick = () => { map.setView(px.m.getLatLng(), 17); px.m.openPopup(); };
     $('list').prepend(li);
   }
